@@ -1,0 +1,25 @@
+{
+  "name": "@cots/sample",
+  "version": "1.0.0",
+  "description": "Cots.ai agent interceptor SDK — configure once, then every governed action is intercepted, evaluated, held for approval if needed, and proven in the audit ledger.",
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "manual-test": "tsx examples/manual-test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  }
+}
