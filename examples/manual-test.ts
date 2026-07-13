@@ -1,23 +1,25 @@
-// Manual smoke test for @cots/sample — point it at any tenant_id/agent_id
-// you onboarded through the frontend panel's wizard and watch the results
-// show up live in Live Actions / Approvals / Audit Ledger.
+// Manual smoke test for @cots/sample — point it at any tenant_id/agent_id/
+// api_key you onboarded through the frontend panel's wizard and watch the
+// results show up live in Live Actions / Approvals / Audit Ledger.
 //
 // Usage:
-//   TENANT_ID=ten_xxx AGENT_ID=agt_xxx npm run manual-test
-//   npm run manual-test -- ten_xxx agt_xxx
+//   TENANT_ID=ten_xxx AGENT_ID=agt_xxx COTS_API_KEY=cots_sk_xxx npm run manual-test
+//   npm run manual-test -- ten_xxx agt_xxx cots_sk_xxx
 
 import { createAgentClient } from '../src/index';
 
 const tenantId = process.env.TENANT_ID || process.argv[2];
 const agentId = process.env.AGENT_ID || process.argv[3];
+const apiKey = process.env.COTS_API_KEY || process.argv[4];
 
-if (!tenantId || !agentId) {
-  console.error('Usage: TENANT_ID=ten_xxx AGENT_ID=agt_xxx npm run manual-test');
-  console.error('   or: npm run manual-test -- ten_xxx agt_xxx');
+if (!tenantId || !agentId || !apiKey) {
+  console.error('Usage: TENANT_ID=ten_xxx AGENT_ID=agt_xxx COTS_API_KEY=cots_sk_xxx npm run manual-test');
+  console.error('   or: npm run manual-test -- ten_xxx agt_xxx cots_sk_xxx');
+  console.error('(the API key is shown once when you onboard the agent in the frontend wizard)');
   process.exit(1);
 }
 
-const agent = createAgentClient({ tenantId, agentId });
+const agent = createAgentClient({ tenantId, agentId, apiKey });
 
 async function main() {
   console.log(`Testing agent ${agentId} in org ${tenantId}`);
