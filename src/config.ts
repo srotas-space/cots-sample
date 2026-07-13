@@ -10,6 +10,7 @@ export function resolveConfig(config: AgentSdkConfig): ResolvedConfig {
     controlPlaneUrl: config.controlPlaneUrl ?? 'http://localhost:8080/api',
     approvalTimeoutMs: config.approvalTimeoutMs ?? 30_000,
     approvalPollMs: config.approvalPollMs ?? 2_000,
+    apiKey: config.apiKey,
   };
 }
 
@@ -30,5 +31,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): AgentSdkCon
     controlPlaneUrl: env.COTS_CONTROL_PLANE_URL || undefined,
     approvalTimeoutMs: env.COTS_APPROVAL_TIMEOUT_MS ? Number(env.COTS_APPROVAL_TIMEOUT_MS) : undefined,
     approvalPollMs: env.COTS_APPROVAL_POLL_MS ? Number(env.COTS_APPROVAL_POLL_MS) : undefined,
+    apiKey: env.COTS_API_KEY || undefined,
   };
 }

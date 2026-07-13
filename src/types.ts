@@ -11,6 +11,12 @@ export interface AgentSdkConfig {
   approvalTimeoutMs?: number;
   /** Poll interval while waiting for a held action's decision. Default 2s. */
   approvalPollMs?: number;
+  /**
+   * This agent's API key, returned once in POST /agents's response at
+   * registration time. Required once the data plane has auth enabled;
+   * omit only against a data plane still running with no auth configured.
+   */
+  apiKey?: string;
 }
 
 export interface ResolvedConfig extends Required<Pick<AgentSdkConfig, 'tenantId' | 'agentId'>> {
@@ -18,6 +24,7 @@ export interface ResolvedConfig extends Required<Pick<AgentSdkConfig, 'tenantId'
   controlPlaneUrl: string;
   approvalTimeoutMs: number;
   approvalPollMs: number;
+  apiKey?: string;
 }
 
 /** The normalized action context sent to POST /v1/intercept, before execution. */
@@ -61,7 +68,13 @@ export interface Tenant { tenant_id: string; name: string; }
 export interface OrgUser { user_id: string; email: string; }
 export interface TenantRegistration { tenant: Tenant; admin_user: OrgUser; approver_user: OrgUser; }
 
-export interface Agent { agent_id: string; tenant_id: string; status: string; }
+export interface Agent {
+  agent_id: string;
+  tenant_id: string;
+  status: string;
+  /** Only present in POST /agents's response, shown once -- store it, it is never returned again. */
+  api_key?: string;
+}
 
 export interface PepConfig {
   agent_id: string;
@@ -76,3 +89,8 @@ export interface PepConfig {
 
 export interface ActionEventStatus { action_event_id: string; status: string; policy_decision: string | null; }
 export interface ApprovalRequest { approval_request_id: string; action_event_id: string; status: string; }
+
+export interface LoginResult {
+  user: { user_id: string; tenant_id: string; email: string; name: string };
+  role_ids: string[];
+}

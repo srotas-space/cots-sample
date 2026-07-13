@@ -9,7 +9,7 @@ export class AgentClient {
 
   constructor(config: AgentSdkConfig) {
     this.config = resolveConfig(config);
-    this.controlPlane = new ControlPlaneClient(this.config.controlPlaneUrl);
+    this.controlPlane = new ControlPlaneClient(this.config.controlPlaneUrl, this.config.apiKey);
   }
 
   /** Raw interceptor call. Prefer `guard()` unless you need to handle the decision yourself. */

@@ -31,9 +31,11 @@ export async function intercept(config: ResolvedConfig, action: NormalizedAction
     amount: action.amount,
     recipient: action.recipient,
   };
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (config.apiKey) headers['x-cots-api-key'] = config.apiKey;
   const res = await fetch(`${config.dataPlaneUrl}/v1/intercept`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`@cots/sample: interceptor call failed: ${res.status} ${await res.text()}`);
