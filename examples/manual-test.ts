@@ -1,33 +1,62 @@
-// Manual smoke test for @cots/sample — point it at any tenant_id/agent_id/
-// api_key you onboarded through the frontend panel's wizard and watch the
-// results show up live in Live Actions / Approvals / Audit Ledger.
+// Manual smoke test for @cots/sample — onboards a fresh tenant + agent
+// against a real local stack (identity-tenant :8081, agent-registry :8082,
+// action-gateway's Rust interceptor :9090, action-gateway's Node API :8083,
+// human-approval :8089 — start them all first, e.g. via start-all.sh), then
+// runs two guard() scenarios and watches the results show up live in Live
+// Actions / Approvals / Audit Ledger.
 //
 // Usage:
-//   TENANT_ID=ten_xxx AGENT_ID=agt_xxx COTS_API_KEY=cots_sk_xxx npm run manual-test
-//   npm run manual-test -- ten_xxx agt_xxx cots_sk_xxx
+//   npm run manual-test
 
-import { createAgentClient } from '../src/index';
-
-const tenantId = process.env.TENANT_ID || process.argv[2];
-const agentId = process.env.AGENT_ID || process.argv[3];
-const apiKey = process.env.COTS_API_KEY || process.argv[4];
-
-if (!tenantId || !agentId || !apiKey) {
-  console.error('Usage: TENANT_ID=ten_xxx AGENT_ID=agt_xxx COTS_API_KEY=cots_sk_xxx npm run manual-test');
-  console.error('   or: npm run manual-test -- ten_xxx agt_xxx cots_sk_xxx');
-  console.error('(the API key is shown once when you onboard the agent in the frontend wizard)');
-  process.exit(1);
-}
-
-const agent = createAgentClient({ tenantId, agentId, apiKey });
+import { ControlPlaneClient, createAgentClient } from '../src/index';
 
 async function main() {
-  console.log(`Testing agent ${agentId} in org ${tenantId}`);
-  console.log('Watch the frontend at http://localhost:3100 while this runs.\n');
+  const suffix = Math.random().toString(16).slice(2, 8);
+  const email = `manual-test-${suffix}@example.com`;
+  const password = 'Passw0rd!23';
+
+  const onboarding = new ControlPlaneClient({
+    identityTenantUrl: process.env.COTS_IDENTITY_TENANT_URL || 'http://localhost:8081/api',
+    agentRegistryUrl: process.env.COTS_AGENT_REGISTRY_URL || 'http://localhost:8082/api',
+    actionGatewayApiUrl: process.env.COTS_ACTION_GATEWAY_API_URL || 'http://localhost:8083/api',
+    humanApprovalUrl: process.env.COTS_HUMAN_APPROVAL_URL || 'http://localhost:8089/api',
+  });
+
+  console.log('=== Onboarding a fresh tenant + agent ===');
+  const { tenant } = await onboarding.registerTenant({
+    name: `Manual Test Co ${suffix}`,
+    admin_email: email,
+    admin_password: password,
+  });
+  await onboarding.login(email, password);
+  console.log(`Tenant: ${tenant.tenant_id}`);
+
+  const created = await onboarding.registerAgent({ name: 'Manual Test Agent' });
+  console.log(`Agent: ${created.agent_id}`);
+
+  const { app_key: apiKey, app_secret: apiSecret } = await onboarding.generateCredentials(created.agent_id, 'Manual test key');
+  console.log('Generated API key/secret (shown once).');
+
+  await onboarding.createActionSurface({
+    agent_id: created.agent_id,
+    target_system: 'Slack',
+    allowed_action_types: ['send_slack_message'],
+  });
+  await onboarding.activateAgent(created.agent_id);
+  console.log('Agent activated.\n');
+
+  const agent = createAgentClient({
+    tenantId: tenant.tenant_id,
+    agentId: created.agent_id,
+    apiKey,
+    apiSecret,
+  });
+
+  console.log(`Watch the frontend for org ${tenant.tenant_id} while this runs.\n`);
 
   console.log('=== 1. Routine Slack message — expect: allowed ===');
   const r1 = await agent.guard(
-    { targetSystem: 'Slack', actionType: 'send_slack_message', actionName: 'Manual GUI test message' },
+    { targetSystem: 'Slack', actionType: 'send_slack_message', actionName: 'Manual test message' },
     async () => {
       console.log('  [would send] "Hello from the manual test script"');
       return 'sent';
@@ -36,13 +65,13 @@ async function main() {
   console.log(r1, '\n');
 
   console.log('=== 2. Email to a non-cots.ai domain — expect: require_approval ===');
-  console.log('This will HOLD. Go to the Approval Center tab for this org in the browser and click Approve/Deny —');
+  console.log('This will HOLD. Go to the Approval Center for this org in the browser and click Approve/Deny —');
   console.log('this script will unblock the instant you decide.\n');
   const r2 = await agent.guard(
     {
       targetSystem: 'Email',
       actionType: 'send_email',
-      actionName: 'Manual GUI test email',
+      actionName: 'Manual test email',
       recipient: 'someone@gmail.com',
     },
     async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@cots/sample",
-  "version": "1.1.0",
+  "version": "1.9.0",
   "description": "Cots.ai agent interceptor SDK — configure once, then every governed action is intercepted, evaluated, held for approval if needed, and proven in the audit ledger.",
   "type": "commonjs",
   "main": "dist/index.js",
